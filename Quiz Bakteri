@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Idle Quiz Slayer: Biology of Bacteria</title>
+<style>
+  :root { --bg-color: #121212; --panel-bg: #1e1e24; --panel-border: #2d2d3a; --accent: #2ecc71; --hp-bar: #e74c3c; --hp-bg: #4a0404; --correct: #2ecc71; --wrong: #e74c3c; --text-main: #ecf0f1; --text-muted: #95a5a6; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: radial-gradient(circle at center, #1a1a24 0%, #0d0d12 100%); color: var(--text-main); min-height: 100vh; display: flex; justify-content: center; align-items: center; overflow: hidden; }
+  .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: flex; justify-content: center; align-items: center; z-index: 200; backdrop-filter: blur(8px); }
+  .hidden { display: none !important; }
+  .modal-content { background: var(--panel-bg); border: 2px solid var(--accent); border-radius: 15px; padding: 30px; width: 90%; max-width: 600px; text-align: center; box-shadow: 0 0 30px rgba(46, 204, 113, 0.15); max-height: 90vh; overflow-y: auto; }
+  .modal-content h2 { color: var(--accent); margin-bottom: 20px; }
+  .form-group { margin-bottom: 15px; text-align: left; }
+  .form-group label { display: block; margin-bottom: 5px; color: var(--text-muted); font-size: 0.9rem; font-weight: 600; }
+  .form-input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--panel-border); background: #121212; color: var(--text-main); font-size: 1rem; }
+  .btn-primary { width: 100%; padding: 12px; background: var(--accent); color: #000; border: none; border-radius: 8px; font-weight: bold; font-size: 1.1rem; cursor: pointer; margin-top: 10px; }
+  .btn-secondary { background: transparent; color: var(--text-muted); border: 1px solid var(--panel-border); padding: 8px 15px; border-radius: 6px; cursor: pointer; margin-top: 15px; font-size: 0.9rem; }
+  .btn-danger { background: var(--wrong); color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px; }
+  .btn-edit { background: #3498db; color: white; border: none; padding: 6px 12px; border-radius: 5px; cursor: pointer; font-size: 0.85rem; margin-right: 5px; }
+  #game-container { display: grid; grid-template-areas: "header header" "battle sidebar"; grid-template-columns: 1.2fr 1fr; grid-template-rows: auto 1fr; gap: 15px; width: 100%; max-width: 1100px; height: 95vh; padding: 15px; }
+  #stats-bar { grid-area: header; background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 12px; padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; }
+  .stat { font-size: 1.1rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .stat-value { color: var(--accent); font-family: 'Courier New', monospace; font-size: 1.3rem; }
+  #battle-area { grid-area: battle; background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 12px; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
+  #monster-name { font-size: 1.8rem; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); }
+  #hp-bar-container { width: 80%; max-width: 400px; height: 25px; background: var(--hp-bg); border-radius: 15px; border: 2px solid #000; position: relative; overflow: hidden; margin-bottom: 30px; }
+  #hp-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #c0392b, var(--hp-bar)); transition: width 0.1s linear; }
+  #hp-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-weight: bold; font-size: 0.9rem; text-shadow: 1px 1px 2px #000; }
+  #monster-sprite { font-size: 10rem; animation: breathe 3s infinite ease-in-out; }
+  @keyframes breathe { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-15px) scale(1.03); } }
+  @keyframes death { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.2); filter: brightness(3); } 100% { transform: scale(0); opacity: 0; } }
+  #sidebar { grid-area: sidebar; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; }
+  .panel { background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 12px; padding: 20px; }
+  .panel h3 { margin-bottom: 15px; color: var(--accent); border-bottom: 1px solid var(--panel-border); padding-bottom: 8px; }
+  #question-text { font-size: 1.1rem; margin-bottom: 15px; min-height: 50px; line-height: 1.4; }
+  .option-btn { width: 100%; background: #2c3e50; color: white; border: 2px solid #34495e; padding: 12px 15px; margin-bottom: 8px; border-radius: 8px; cursor: pointer; transition: all 0.2s; text-align: left; }
+  .option-btn:hover:not(:disabled) { background: #34495e; border-color: var(--accent); }
+  .option-btn.correct { background: var(--correct); color: #000; font-weight: bold; }
+  .option-btn.wrong { background: var(--wrong); }
+  .option-btn:disabled { cursor: not-allowed; opacity: 0.8; }
+  #shop-items { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .shop-item { background: #2c3e50; border: 2px solid #34495e; color: white; padding: 10px; border-radius: 8px; cursor: pointer; text-align: center; }
+  .shop-item:disabled { opacity: 0.4; cursor: not-allowed; }
+  .shop-item.equipped { background: #27ae60; border-color: var(--correct); }
+  .shop-item .cost { font-size: 0.8rem; color: var(--accent); margin-top: 4px; font-weight: bold; }
+  .dashboard-box { background: #121212; padding: 15px; border-radius: 8px; border: 1px solid var(--panel-border); margin-bottom: 20px; max-height: 200px; overflow-y: auto; text-align: left; }
+  .dash-item { padding: 10px; border-bottom: 1px solid #333; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; }
+  .dash-empty { text-align: center; color: var(--text-muted); padding: 20px; font-style: italic; }
+  #end-stats p { margin: 10px 0; font-size: 1.1rem; }
+  #end-stats span { color: var(--accent); font-weight: bold; }
+  #player-info-display { background: #121212; padding: 10px; border-radius: 8px; margin-bottom: 15px; border: 1px solid var(--panel-border); font-size: 0.95rem; color: var(--text-muted); }
+  #leaderboard-section { margin-top: 25px; border-top: 1px solid var(--panel-border); padding-top: 20px; }
+  #leaderboard-list { list-style: none; margin-top: 15px; text-align: left; }
+  #leaderboard-list li { padding: 8px; border-bottom: 1px solid #333; display: flex; justify-content: space-between; }
+  .rank { color: var(--accent); font-weight: bold; width: 30px; }
+  .time { color: var(--correct); font-family: monospace; }
+  @media (max-width: 768px) { #game-container { grid-template-areas: "header" "battle" "sidebar"; grid-template-columns: 1fr; height: 100vh; } #monster-sprite { font-size: 6rem; } #shop-items { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- INTERMISSION SCREEN -->
+<div id="intermission-screen" class="modal">
+  <div class="modal-content">
+    <h2>🧫 Idle Quiz Slayer: Bacteria 🧫</h2>
+    <p style="color: var(--text-muted); margin-bottom: 20px;">Enter your details to begin the microbiology challenge.</p>
+    <div class="form-group"><label>Full Name</label><input type="text" id="player-name-input" class="form-input" required></div>
+    <div class="form-group"><label>Class / Grade</label><input type="text" id="player-class-input" class="form-input" required></div>
+    <div class="form-group"><label>Dorm Room</label><input type="text" id="player-dorm-input" class="form-input" required></div>
+    <button class="btn-primary" onclick="startGame()">Start Adventure</button>
+    <button class="btn-secondary" onclick="showAdminLogin()">🔒 Administrator Access</button>
+  </div>
+</div>
+
+<!-- ADMIN LOGIN -->
+<div id="admin-login-modal" class="modal hidden">
+  <div class="modal-content">
+    <h2>🔐 Admin Access</h2>
+    <div class="form-group"><label>Enter Admin Password</label><input type="password" id="admin-password" class="form-input"></div>
+    <button class="btn-primary" onclick="checkAdminPassword()">Unlock</button>
+    <button class="btn-secondary" onclick="hideAdminLogin()">Cancel</button>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="admin-panel-modal" class="modal hidden">
+  <div class="modal-content" style="max-width: 750px;">
+    <h2>🛠️ Admin Control Center</h2>
+    <div style="text-align: left; margin-bottom: 30px;">
+      <h3 style="color: var(--accent); border-bottom: 1px solid var(--panel-border); padding-bottom: 8px; margin-bottom: 15px;">📊 Live Dashboard</h3>
+      <h4 style="color: #2ecc71; margin-bottom: 10px;">🏆 Completed Scores</h4>
+      <div id="completed-scores-list" class="dashboard-box"></div>
+      <button class="btn-danger" onclick="wipeAllData()">🗑️ Wipe All Local Data</button>
+    </div>
+    <div style="text-align: left; border-top: 1px solid var(--panel-border); padding-top: 20px;">
+      <h3 style="color: var(--accent); border-bottom: 1px solid var(--panel-border); padding-bottom: 8px; margin-bottom: 15px;">📝 Question Manager</h3>
+      <div id="admin-questions-list" class="dashboard-box" style="max-height: 150px;"></div>
+      <div style="background: #121212; padding: 15px; border-radius: 8px; border: 1px solid var(--panel-border);">
+        <input type="hidden" id="edit-q-index" value="-1">
+        <div class="form-group"><label>Question Text</label><input type="text" id="admin-q-text" class="form-input"></div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div class="form-group"><label>Option A</label><input type="text" id="admin-opt-0" class="form-input"></div>
+          <div class="form-group"><label>Option B</label><input type="text" id="admin-opt-1" class="form-input"></div>
+          <div class="form-group"><label>Option C</label><input type="text" id="admin-opt-2" class="form-input"></div>
+          <div class="form-group"><label>Option D</label><input type="text" id="admin-opt-3" class="form-input"></div>
+        </div>
+        <div class="form-group"><label>Correct Option (0=A, 1=B, 2=C, 3=D)</label><input type="number" id="admin-correct" class="form-input" min="0" max="3" value="0"></div>
+        <button class="btn-primary" onclick="saveAdminQuestion()">Save Question</button>
+      </div>
+    </div>
+    <button class="btn-secondary" onclick="closeAdminPanel()" style="margin-top: 20px; width: 100%;">Exit Admin Panel</button>
+  </div>
+</div>
+
+<!-- END SCREEN -->
+<div id="end-screen" class="modal hidden">
+  <div class="modal-content">
+    <h2>🎉 VICTORY! 🎉</h2>
+    <div id="player-info-display"></div>
+    <div id="end-stats">
+      <p>Time Spent: <span id="end-time">0m 0s</span></p>
+      <p>Questions Answered: <span id="end-total">0</span></p>
+      <p>Correct Answers: <span id="end-correct">0</span></p>
+      <p>Wrong Answers: <span id="end-wrong">0</span></p>
+    </div>
+    <div id="leaderboard-section">
+      <h3>🏆 Leaderboard</h3>
+      <ul id="leaderboard-list"></ul>
+    </div>
+    <button class="btn-primary" onclick="location.reload()" style="margin-top: 25px;">Play Again</button>
+  </div>
+</div>
+
+<!-- GAME CONTAINER -->
+<div id="game-container" class="hidden">
+  <header id="stats-bar">
+    <div class="stat">💰 Coins: <span id="coins" class="stat-value">0</span></div>
+    <div class="stat">⚔️ DPS: <span id="dps" class="stat-value">10</span></div>
+    <div class="stat">🏆 Stage: <span id="stage" class="stat-value">1</span></div>
+  </header>
+  <main id="battle-area">
+    <h2 id="monster-name">Mutated Pathogen</h2>
+    <div id="hp-bar-container"><div id="hp-bar"></div><span id="hp-text">1000 / 1000</span></div>
+    <div id="monster-sprite">🦠</div>
+  </main>
+  <aside id="sidebar">
+    <div class="panel" id="quiz-panel">
+      <h3>🧠 Microbiology Quiz Zone</h3>
+      <p id="question-text">Loading question...</p>
+      <div id="options-container"></div>
+    </div>
+    <div class="panel" id="shop-panel">
+      <h3>🛒 Armory</h3>
+      <div id="shop-items"></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+// BIOLOGY OF BACTERIA QUESTIONS
+const defaultQuestions = [
+  { q: "Apa nama tiga bentuk utama (morfologi) sel bakteri?", options: ["Kokus, Basil, Spirillum", "Amoeba, Paramecium, Euglena", "Spora, Hifa, Mycelium", "Kapsul, Flagela, Ribosom"], correct: 0 },
+  { q: "Senyawa utama penyusun dinding sel pada bakteri adalah?", options: ["Selulosa", "Kitin", "Peptidoglikan", "Pektin"], correct: 2 },
+  { q: "Teknik pewarnaan yang digunakan untuk mengelompokkan bakteri berdasarkan struktur dinding selnya disebut?", options: ["Pewarnaan Spora", "Pewarnaan Gram", "Pewarnaan Kapsul", "Pewarnaan Asam Cepat"], correct: 1 },
+  { q: "Struktur berupa benang cambuk yang berfungsi untuk alat gerak pada bakteri adalah?", options: ["Pilus", "Kapsul", "Flagela", "Plasmid"], correct: 2 },
+  { q: "Bagaimana cara reproduksi aseksual utama pada kebanyakan bakteri?", options: ["Pembelahan biner (Binary fission)", "Fragmentasi", "Pembentukan spora seksual", "Konjugasi"], correct: 0 },
+  { q: "Apa nama molekul DNA sirkular tambahan pada bakteri yang sering membawa gen resistensi antibiotik?", options: ["Nukleoid", "Plasmid", "Ribosom", "Mesosom"], correct: 1 },
+  { q: "Bakteri yang mutlak memerlukan oksigen bebas untuk kelangsungan hidupnya disebut?", options: ["Bakteri anaerob obligat", "Bakteri anaerob fakultatif", "Bakteri aerob obligat", "Bakteri termofil"], correct: 2 },
+  { q: "Struktur istimewa yang tahan terhadap kondisi lingkungan ekstrim (panas/kering) yang dibentuk oleh beberapa jenis bakteri disebut?", options: ["Endospora", "Flagela", "Kapsul", "Pilus"], correct: 0 },
+  { q: "Proses transfer materi genetik antar bakteri secara langsung melalui kontak fisik menggunakan pilus disebut?", options: ["Transformasi", "Transduksi", "Konjugasi", "Mutasi"], correct: 2 },
+  { q: "Apa peran penting bakteri Rhizobium yang bersimbiosis dengan akar tanaman polong-polongan?", options: ["Menghasilkan oksigen", "Fiksasi nitrogen bebas di udara", "Menguraikan logam berat", "Melakukan fotosintesis utama"], correct: 1 }
+];
+
+let allQuestions = JSON.parse(localStorage.getItem('quizQuestions')) || [...defaultQuestions];
+
+const GameState = {
+  player: { name: '', class: '', dorm: '' },
+  coins: 0, currentWeapon: 'sword', currentArmor: 'cloth', currentMonsterIndex: 0, isGameOver: false,
+  stats: { startTime: Date.now(), totalAnswered: 0, correct: 0, wrong: 0 },
+  monsters: [
+    { name: 'Streptococcus Brute', hp: 1000, maxHp: 1000, sprite: '🦠', reward: 100 },
+    { name: 'Staphylococcus Wolfy', hp: 50000, maxHp: 50000, sprite: '🧫', reward: 500 },
+    { name: 'Superbug Demon King', hp: 500000, maxHp: 500000, sprite: '☣️', reward: 1000 }
+  ]
+};
+
+const weapons = { sword: { name: 'Antibiotic Blade', dps: 10, cost: 0, stageReq: 1, owned: true }, bow: { name: 'Laser Scalpel', dps: 50, cost: 500, stageReq: 1, owned: false }, spear: { name: 'UV Sterilizer', dps: 100, cost: 1000, stageReq: 1, owned: false }, enhanced_sword: { name: 'Phage Injector', dps: 500, cost: 5000, stageReq: 2, owned: false }, hero_sword: { name: "Pan-Bactericidal Ray", dps: 1000, cost: 10000, stageReq: 2, owned: false } };
+const armors = { cloth: { name: 'Lab Coat', mult: 1, cost: 0, stageReq: 1, owned: true }, knight: { name: 'Biohazard Suit', mult: 2, cost: 2000, stageReq: 1, owned: false }, hero_armor: { name: "Sterile Cleanroom Armor", mult: 4, cost: 10000, stageReq: 2, owned: false } };
+
+let shuffledQuestions = [], currentQIndex = 0, lastTime = 0;
+
+// --- GAME LOGIC ---
+window.startGame = function() {
+  const name = document.getElementById('player-name-input').value.trim();
+  const pClass = document.getElementById('player-class-input').value.trim();
+  const dorm = document.getElementById('player-dorm-input').value.trim();
+  if (!name || !pClass || !dorm) { alert("Please fill in all fields!"); return; }
+
+  GameState.player = { name, class: pClass, dorm };
+  document.getElementById('intermission-screen').classList.add('hidden');
+  document.getElementById('game-container').classList.remove('hidden');
+  
+  initQuestions(); renderShop(); updateUI();
+  requestAnimationFrame(gameLoop);
+}
+
+window.showAdminLogin = () => document.getElementById('admin-login-modal').classList.remove('hidden');
+window.hideAdminLogin = () => document.getElementById('admin-login-modal').classList.add('hidden');
+
+window.checkAdminPassword = function() {
+  const pass = document.getElementById('admin-password').value;
+  if (pass === 'Admin#123') {
+    hideAdminLogin(); openAdminPanel();
+  } else { alert('Access denied. Invalid password.'); }
+}
+
+function openAdminPanel() {
+  document.getElementById('admin-panel-modal').classList.remove('hidden');
+  renderAdminQuestions(); clearAdminForm(); renderCompletedScores();
+}
+
+window.closeAdminPanel = () => document.getElementById('admin-panel-modal').classList.add('hidden');
+
+function renderCompletedScores() {
+  const completedDiv = document.getElementById('completed-scores-list');
+  let completed = JSON.parse(localStorage.getItem('quizScores') || '[]');
+  completed.sort((a, b) => a.time - b.time);
+  let html = '';
+  if (completed.length === 0) { completedDiv.innerHTML = '<div class="dash-empty">No completed games yet.</div>'; return; }
+  completed.forEach((entry, i) => {
+    html += `<div class="dash-item"><span>#${i + 1} <strong>${entry.name}</strong> <small style="color:var(--text-muted)">(${entry.class})</small></span><span>⏱️ ${formatTime(entry.time)} | ✅ ${entry.correct} | ❌ ${entry.wrong}</span></div>`;
+  });
+  completedDiv.innerHTML = html;
+}
+
+window.wipeAllData = function() {
+  if(confirm("WARNING: Wipe ALL local data (Scores & Custom Questions)?")) {
+    localStorage.removeItem('quizScores');
+    localStorage.removeItem('quizQuestions');
+    allQuestions = [...defaultQuestions];
+    renderCompletedScores(); renderAdminQuestions();
+    alert("All data cleared.");
+  }
+}
+
+function renderAdminQuestions() {
+  const list = document.getElementById('admin-questions-list');
+  list.innerHTML = '';
+  allQuestions.forEach((q, index) => {
+    list.innerHTML += `<div class="dash-item"><span style="flex:1; margin-right:10px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><strong>Q${index + 1}:</strong> ${q.q}</span><div><button class="btn-edit" onclick="editQuestion(${index})">Edit</button><button class="btn-danger" style="width:auto; padding:6px 12px;" onclick="deleteQuestion(${index})">Del</button></div></div>`;
+  });
+}
+
+window.editQuestion = function(index) {
+  const q = allQuestions[index];
+  document.getElementById('edit-q-index').value = index;
+  document.getElementById('admin-q-text').value = q.q;
+  q.options.forEach((opt, i) => document.getElementById(`admin-opt-${i}`).value = opt);
+  document.getElementById('admin-correct').value = q.correct;
+}
+
+window.deleteQuestion = function(index) {
+  if (confirm('Delete this question?')) {
+    allQuestions.splice(index, 1);
+    localStorage.setItem('quizQuestions', JSON.stringify(allQuestions));
+    renderAdminQuestions(); clearAdminForm();
+  }
+}
+
+window.saveAdminQuestion = function() {
+  const index = parseInt(document.getElementById('edit-q-index').value);
+  const qText = document.getElementById('admin-q-text').value.trim();
+  const opts = [0,1,2,3].map(i => document.getElementById(`admin-opt-${i}`).value.trim());
+  const correct = parseInt(document.getElementById('admin-correct').value);
+  if (!qText || opts.some(o => !o)) { alert("Fill all fields."); return; }
+
+  const newQ = { q: qText, options: opts, correct };
+  if (index >= 0) allQuestions[index] = newQ; else allQuestions.push(newQ);
+  
+  localStorage.setItem('quizQuestions', JSON.stringify(allQuestions));
+  renderAdminQuestions(); clearAdminForm();
+}
+
+window.clearAdminForm = function() {
+  document.getElementById('edit-q-index').value = -1;
+  ['admin-q-text', 'admin-opt-0', 'admin-opt-1', 'admin-opt-2', 'admin-opt-3'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('admin-correct').value = 0;
+}
+
+// --- CORE GAME LOOP & COMBAT ---
+function gameLoop(timestamp) {
+  if (!lastTime) lastTime = timestamp;
+  const deltaTime = (timestamp - lastTime) / 1000;
+  lastTime = timestamp;
+  if (!GameState.isGameOver && GameState.currentMonsterIndex < GameState.monsters.length) {
+    const monster = GameState.monsters[GameState.currentMonsterIndex];
+    monster.hp -= getDPS() * deltaTime;
+    if (monster.hp <= 0) { monster.hp = 0; updateUI(); defeatMonster(); } else { updateUI(); }
+  }
+  if (!GameState.isGameOver) requestAnimationFrame(gameLoop);
+}
+
+function getDPS() { return weapons[GameState.currentWeapon].dps * armors[GameState.currentArmor].mult; }
+
+function defeatMonster() {
+  const sprite = document.getElementById('monster-sprite');
+  sprite.style.animation = 'death 0.5s forwards';
+  setTimeout(() => {
+    GameState.currentMonsterIndex++;
+    if (GameState.currentMonsterIndex >= GameState.monsters.length) { endGame(); } 
+    else { sprite.style.animation = 'breathe 3s infinite ease-in-out'; renderShop(); updateUI(); }
+  }, 500);
+}
+
+// --- QUIZ & SHOP ---
+function initQuestions() { shuffledQuestions = [...allQuestions].sort(() => Math.random() - 0.5); currentQIndex = 0; showQuestion(); }
+function showQuestion() {
+  const q = shuffledQuestions[currentQIndex];
+  document.getElementById('question-text').innerText = q.q;
+  const optsContainer = document.getElementById('options-container');
+  optsContainer.innerHTML = '';
+  q.options.forEach((opt, index) => {
+    const btn = document.createElement('button'); btn.className = 'option-btn'; btn.innerText = opt;
+    btn.onclick = () => answerQuestion(index, q.correct, btn); optsContainer.appendChild(btn);
+  });
+}
+
+function answerQuestion(selected, correct, btn) {
+  GameState.stats.totalAnswered++;
+  const reward = GameState.monsters[GameState.currentMonsterIndex]?.reward || 1000;
+  document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+  if (selected === correct) { GameState.stats.correct++; GameState.coins += reward; btn.classList.add('correct'); } 
+  else { GameState.stats.wrong++; btn.classList.add('wrong'); document.querySelectorAll('.option-btn')[correct].classList.add('correct'); }
+  updateUI(); renderShop();
+  setTimeout(() => {
+    if (GameState.isGameOver) return;
+    currentQIndex++;
+    if (currentQIndex >= shuffledQuestions.length) { shuffledQuestions = [...allQuestions].sort(() => Math.random() - 0.5); currentQIndex = 0; }
+    showQuestion();
+  }, 800);
+}
+
+function renderShop() {
+  const shopContainer = document.getElementById('shop-items'); shopContainer.innerHTML = '';
+  const stage = GameState.currentMonsterIndex + 1;
+  const renderItems = (items, type) => {
+    for (const [key, item] of Object.entries(items)) {
+      if (item.stageReq <= stage) {
+        const btn = document.createElement('button'); btn.className = 'shop-item';
+        const isEquipped = (type === 'weapon' && GameState.currentWeapon === key) || (type === 'armor' && GameState.currentArmor === key);
+        if (item.owned) {
+          if (isEquipped) { btn.classList.add('equipped'); btn.innerHTML = `${item.name}<br><small>Equipped</small>`; } 
+          else { btn.innerHTML = `${item.name}<br><small>Equip</small>`; btn.onclick = () => { if(type==='weapon') GameState.currentWeapon=key; if(type==='armor') GameState.currentArmor=key; renderShop(); updateUI(); }; }
+        } else { btn.innerHTML = `${item.name}<div class="cost">${item.cost}c</div>`; btn.disabled = GameState.coins < item.cost; btn.onclick = () => buyItem(type, key); }
+        shopContainer.appendChild(btn);
+      }
+    }
+  };
+  renderItems(weapons, 'weapon'); renderItems(armors, 'armor');
+}
+
+function buyItem(type, key) {
+  const item = type === 'weapon' ? weapons[key] : armors[key];
+  if (GameState.coins >= item.cost && !item.owned) {
+    GameState.coins -= item.cost; item.owned = true;
+    if (type === 'weapon') GameState.currentWeapon = key; if (type === 'armor') GameState.currentArmor = key;
+    renderShop(); updateUI();
+  }
+}
+
+function updateUI() {
+  document.getElementById('coins').innerText = Math.floor(GameState.coins);
+  document.getElementById('dps').innerText = getDPS();
+  document.getElementById('stage').innerText = GameState.currentMonsterIndex + 1;
+  if (GameState.currentMonsterIndex < GameState.monsters.length) {
+    const monster = GameState.monsters[GameState.currentMonsterIndex];
+    document.getElementById('monster-name').innerText = monster.name;
+    document.getElementById('monster-sprite').innerText = monster.sprite;
+    document.getElementById('hp-bar').style.width = `${(monster.hp / monster.maxHp) * 100}%`;
+    document.getElementById('hp-text').innerText = `${Math.ceil(monster.hp)} / ${monster.maxHp}`;
+  }
+}
+
+// --- END GAME ---
+function endGame() {
+  GameState.isGameOver = true;
+  const timeSpent = (Date.now() - GameState.stats.startTime) / 1000;
+  
+  let completed = JSON.parse(localStorage.getItem('quizScores') || '[]');
+  completed.push({ name: GameState.player.name, class: GameState.player.class, dorm: GameState.player.dorm, time: timeSpent, correct: GameState.stats.correct, wrong: GameState.stats.wrong, total: GameState.stats.totalAnswered });
+  localStorage.setItem('quizScores', JSON.stringify(completed));
+
+  document.getElementById('player-info-display').innerHTML = `<strong>Warrior:</strong> ${GameState.player.name} <br><strong>Class:</strong> ${GameState.player.class} | <strong>Dorm:</strong> ${GameState.player.dorm}`;
+  document.getElementById('end-time').innerText = formatTime(timeSpent);
+  document.getElementById('end-total').innerText = GameState.stats.totalAnswered;
+  document.getElementById('end-correct').innerText = GameState.stats.correct;
+  document.getElementById('end-wrong').innerText = GameState.stats.wrong;
+  document.getElementById('end-screen').classList.remove('hidden');
+  renderLeaderboard();
+}
+
+function formatTime(seconds) { return `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`; }
+
+function renderLeaderboard() {
+  const lb = JSON.parse(localStorage.getItem('quizScores') || '[]');
+  const list = document.getElementById('leaderboard-list');
+  list.innerHTML = '';
+  if (lb.length === 0) { list.innerHTML = '<li style="text-align:center; color:var(--text-muted);">No scores yet.</li>'; return; }
+  lb.sort((a, b) => a.time - b.time).slice(0, 5).forEach((entry, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="rank">#${i + 1}</span><span class="name">${entry.name} <small style="color:var(--text-muted)">(${entry.class})</small></span><span class="time">${formatTime(entry.time)}</span>`;
+    list.appendChild(li);
+  });
+}
+</script>
+</body>
+</html>
